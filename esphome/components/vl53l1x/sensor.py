@@ -33,6 +33,7 @@ CONF_SIGNAL_RATE_LIMIT = "signal_rate_limit"
 CONF_ROI_WIDTH = "roi_width"
 CONF_ROI_HEIGHT = "roi_height"
 CONF_ROI_CENTER = "roi_center"
+CONF_MAX_TIMEOUTS = "max_timeouts"
 
 DEFAULT_ADDRESS = 0x29
 # ROI centre the ULD uses for a ROI wider or taller than 10 SPADs
@@ -135,6 +136,8 @@ CONFIG_SCHEMA = cv.All(
             # Defaults to the chip's optical centre, or 199 for a ROI larger than 10x10
             cv.Optional(CONF_ROI_CENTER): cv.int_range(min=1, max=255),
             cv.Optional(CONF_OFFSET, default=0): cv.int_range(min=-1024, max=1023),
+            # Consecutive measurement timeouts before the sensor is recovered
+            cv.Optional(CONF_MAX_TIMEOUTS, default=5): cv.int_range(min=1, max=65535),
         }
     )
     .extend(cv.polling_component_schema("1s"))
@@ -158,5 +161,6 @@ async def to_code(config: ConfigType) -> None:
     if (roi_center := config.get(CONF_ROI_CENTER)) is not None:
         cg.add(var.set_roi_center(roi_center))
     cg.add(var.set_offset(config[CONF_OFFSET]))
+    cg.add(var.set_max_timeouts(config[CONF_MAX_TIMEOUTS]))
 
     await cg.add_pin(var.set_enable_pin, config.get(CONF_ENABLE_PIN))
